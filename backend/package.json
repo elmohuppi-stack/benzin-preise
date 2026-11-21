@@ -6,13 +6,19 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "job": "node src/jobs/collect-prices.js",
+    "demo:history": "node src/tools/seed-demo-history.js",
+    "demo:reset": "node src/tools/reset-history.js",
     "build": "echo \"No build step for backend\"",
     "lint": "echo \"No lint configured\""
   },
   "dependencies": {
     "@fastify/cors": "^10.1.0",
     "@fastify/rate-limit": "^10.3.0",
+    "croner": "^11.0.1",
     "dotenv": "^16.5.0",
-    "fastify": "^5.2.1"
+    "fastify": "^5.2.1",
+    "pg": "^8.23.1"
   }
 }
+

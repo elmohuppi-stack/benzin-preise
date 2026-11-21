@@ -8,6 +8,10 @@ const normalizeFuel = (fuel) => {
   return ["e5", "e10", "diesel"].includes(normalized) ? normalized : "e10";
 };
 
+// "all" ist fuer den Seed-Lauf des History-Jobs: dort sollen alle Tankstellen
+// einer Region erfasst werden, nicht nur die einer Sorte.
+const resolveFuelType = (fuel) => (fuel === "all" ? "all" : normalizeFuel(fuel));
+
 const normalizePrice = (value) =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 
@@ -34,7 +38,7 @@ export const fetchStationsWithRetry = async ({
     lng: String(lng),
     rad: String(radius),
     sort,
-    type: normalizeFuel(fuel),
+    type: resolveFuelType(fuel),
     apikey: apiKey,
   });
 
