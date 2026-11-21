@@ -1,0 +1,1774 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mockup – Preis-Historie</title>
+    <style>
+      /* ============================================================
+         Mockup: Preis-Historie
+         Design-Tokens und Komponenten 1:1 aus frontend/src/styles.css
+         Unterschied: Media-Queries sind hier @container-Queries, damit
+         die Handy-Vorschau im Desktop-Browser funktioniert.
+         In der echten App bleibt es bei @media (identische Werte).
+         ============================================================ */
+      :root {
+        font-family: "Atkinson Hyperlegible", "Segoe UI", sans-serif;
+        line-height: 1.4;
+        --bg: #f6f4ee;
+        --panel: #fffcf7;
+        --text: #1f2a37;
+        --accent: #b63a2b;
+        --accent-soft: #f9d7cd;
+        --border: #dfd8cb;
+        --good: #2f7d4f;
+        --good-soft: #dff2e6;
+        --muted: #5c6570;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        color: var(--text);
+        background:
+          radial-gradient(circle at 10% 10%, #efe3c8 0, transparent 35%),
+          radial-gradient(circle at 90% 0%, #f1d5cc 0, transparent 30%),
+          var(--bg);
+        padding-top: 3.1rem;
+      }
+
+      button,
+      select {
+        font: inherit;
+      }
+
+      button,
+      input,
+      select {
+        touch-action: manipulation;
+      }
+
+      /* ---------- Mockup-Leiste (nicht Teil der App) ---------- */
+      .mockup-bar {
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        padding: 0.4rem 0.8rem;
+        background: #1f2a37;
+        color: #fff;
+        font-size: 0.82rem;
+      }
+
+      .mockup-bar strong {
+        letter-spacing: 0.02em;
+      }
+
+      .mockup-bar .bar-label {
+        opacity: 0.62;
+      }
+
+      .mockup-bar button {
+        border: 1px solid #46525f;
+        background: #2b3745;
+        color: #fff;
+        border-radius: 0.5rem;
+        padding: 0.32rem 0.7rem;
+        cursor: pointer;
+      }
+
+      .mockup-bar button[aria-pressed="true"] {
+        background: var(--accent);
+        border-color: #e0664f;
+        font-weight: 600;
+      }
+
+      .mockup-bar .bar-spacer {
+        flex: 1;
+      }
+
+      /* ---------- Vorschau-Container ---------- */
+      .viewport {
+        container-type: inline-size;
+        container-name: app;
+      }
+
+      .viewport.desktop {
+        width: 100%;
+      }
+
+      .viewport.mobile {
+        width: 390px;
+        height: min(820px, calc(100vh - 90px));
+        margin: 0.9rem auto;
+        overflow-y: auto;
+        border: 10px solid #1f2a37;
+        border-radius: 2rem;
+        background: var(--bg);
+        box-shadow: 0 18px 44px rgba(31, 42, 55, 0.28);
+      }
+
+      /* ---------- App-Grundgerüst (wie in styles.css) ---------- */
+      .app-shell {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: clamp(0.75rem, 2.5vw, 1.25rem);
+      }
+
+      .app-header {
+        display: grid;
+        gap: 0.75rem;
+        padding: 0.9rem;
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        background: linear-gradient(115deg, #fff9f2 0%, #fffefa 58%, #fdf5f0 100%);
+      }
+
+      .header-main {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.9rem;
+        flex-wrap: wrap;
+      }
+
+      .header-main h1 {
+        margin: 0;
+        font-size: clamp(1.25rem, 2.2vw, 2rem);
+      }
+
+      .header-subtitle {
+        margin: 0.25rem 0 0;
+        font-size: 0.9rem;
+        opacity: 0.8;
+      }
+
+      .header-tools {
+        display: grid;
+        grid-template-columns: minmax(260px, 1.1fr) minmax(420px, 2fr) auto;
+        align-items: end;
+        gap: 0.55rem;
+      }
+
+      .city-form {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .city-form input {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        padding: 0.55rem 0.65rem;
+        min-width: 0;
+        width: 100%;
+        background: #fff;
+      }
+
+      .app-header button,
+      .panel-head button,
+      .mobile-toggle button,
+      .mobile-search-toggle {
+        border: 1px solid var(--border);
+        background: var(--panel);
+        border-radius: 0.7rem;
+        padding: 0.65rem 0.9rem;
+        cursor: pointer;
+      }
+
+      .geo-btn {
+        width: 46px;
+        height: 46px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+      }
+
+      .geo-btn svg {
+        width: 21px;
+        height: 21px;
+      }
+
+      .header-filters {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem;
+      }
+
+      .header-filters label {
+        display: grid;
+        gap: 0.2rem;
+        font-size: 0.78rem;
+      }
+
+      .header-filters select {
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        padding: 0.45rem 0.5rem;
+        background: #fff;
+        min-height: 40px;
+      }
+
+      /* ---------- Ansicht / Inhalt ---------- */
+      .view-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.8rem;
+        position: sticky;
+        top: 0;
+        z-index: 6;
+        padding: 0.35rem;
+        border-radius: 0.85rem;
+        background: color-mix(in oklab, var(--bg) 82%, white);
+        backdrop-filter: blur(4px);
+      }
+
+      .mobile-toggle {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+        flex: 1;
+        min-width: 0;
+      }
+
+      .mobile-toggle .active {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+
+      .mobile-search-toggle {
+        display: none;
+      }
+
+      .content {
+        margin-top: 0.8rem;
+      }
+
+      .list-column,
+      .map-column {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        padding: 0.8rem;
+      }
+
+      .map-column {
+        margin-top: 0.8rem;
+      }
+
+      .mobile-hidden {
+        display: none;
+      }
+
+      .panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.8rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .panel-head-main {
+        display: grid;
+        gap: 0.3rem;
+      }
+
+      .freshness-hint {
+        margin: 0;
+        font-size: 0.82rem;
+        color: color-mix(in oklab, var(--text) 82%, var(--muted));
+      }
+
+      .result-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+      }
+
+      .result-filters span {
+        border: 1px solid var(--border);
+        background: #fff;
+        border-radius: 999px;
+        padding: 0.16rem 0.5rem;
+        font-size: 0.78rem;
+        line-height: 1.1;
+      }
+
+      /* ---------- Tankstellen-Karten ---------- */
+      .station-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 0.65rem;
+      }
+
+      .station-card {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.5rem;
+        align-items: stretch;
+        border: 1px solid var(--border);
+        border-radius: 0.9rem;
+        background: #fff;
+        padding: 0.75rem;
+        min-height: 88px;
+      }
+
+      .station-card.selected {
+        border-color: var(--accent);
+        background: #fff6f3;
+      }
+
+      .card-select {
+        display: grid;
+        gap: 0.18rem;
+        align-content: start;
+        text-align: left;
+        border: 0;
+        background: none;
+        padding: 0;
+        cursor: pointer;
+        color: inherit;
+        min-width: 0;
+      }
+
+      .card-title {
+        font-weight: 700;
+        overflow-wrap: anywhere;
+      }
+
+      .card-sub {
+        font-size: 0.9rem;
+      }
+
+      .card-meta {
+        font-size: 0.86rem;
+        opacity: 0.85;
+        margin-top: 0.2rem;
+      }
+
+      .card-price {
+        display: grid;
+        justify-items: end;
+        align-content: start;
+        gap: 0.15rem;
+        text-align: right;
+      }
+
+      .price-btn {
+        border: 1px solid transparent;
+        background: none;
+        padding: 0.1rem 0.15rem;
+        cursor: pointer;
+        border-radius: 0.45rem;
+        display: grid;
+        justify-items: end;
+        gap: 0.05rem;
+      }
+
+      .price-btn:hover,
+      .price-btn:focus-visible {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        outline: none;
+      }
+
+      .price {
+        color: var(--accent);
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .price-cta {
+        font-size: 0.7rem;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: var(--accent);
+        opacity: 0.85;
+      }
+
+      .delta {
+        font-size: 0.76rem;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .delta.down {
+        color: var(--good);
+      }
+
+      .delta.up {
+        color: var(--accent);
+      }
+
+      .spark {
+        display: block;
+        margin-top: 0.1rem;
+      }
+
+      /* ---------- Karten-Platzhalter (statt Leaflet im Mockup) ---------- */
+      .map-canvas-wrap {
+        border-radius: 0.8rem;
+        overflow: hidden;
+        border: 1px solid var(--border);
+      }
+
+      .map-stage {
+        position: relative;
+        height: 300px;
+        background:
+          repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.55) 0 1px, transparent 1px 44px),
+          repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.55) 0 1px, transparent 1px 44px),
+          linear-gradient(160deg, #e7efe2 0%, #eef3e4 45%, #e3ecdf 100%);
+      }
+
+      .map-stage::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(28deg, transparent 46%, #f7e3c8 46% 52%, transparent 52%);
+      }
+
+      .map-pin {
+        position: absolute;
+        width: 13px;
+        height: 13px;
+        border-radius: 50% 50% 50% 0;
+        transform: rotate(-45deg);
+        background: #2b6cb0;
+        border: 2px solid #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      }
+
+      .map-cluster {
+        position: absolute;
+        left: 54%;
+        top: 56%;
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #2f4a2c;
+        background: rgba(140, 196, 122, 0.92);
+        border: 2px solid #fff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      }
+
+      .map-ring {
+        position: absolute;
+        left: calc(54% - 22px);
+        top: calc(56% - 22px);
+        width: 78px;
+        height: 78px;
+        border-radius: 999px;
+        border: 3px solid #d62828;
+        background: rgba(239, 35, 60, 0.12);
+      }
+
+      .map-note {
+        position: absolute;
+        right: 6px;
+        bottom: 6px;
+        font-size: 0.72rem;
+        padding: 0.12rem 0.4rem;
+        border-radius: 0.35rem;
+        background: rgba(255, 255, 255, 0.86);
+        color: var(--muted);
+        z-index: 2;
+      }
+
+      /* Kleine Fenster: Mockup-Leiste kompakt halten */
+      @media (max-width: 760px) {
+        .mockup-bar {
+          padding: 0.3rem 0.55rem;
+          font-size: 0.76rem;
+        }
+
+        .mockup-bar .bar-label {
+          display: none;
+        }
+
+        body {
+          padding-top: 2.9rem;
+        }
+      }
+
+      /* ---------- Detailkarte mit Historie ---------- */
+      .detail-card {
+        border: 1px solid var(--border);
+        border-radius: 0.8rem;
+        padding: 0.75rem;
+        display: grid;
+        /* minmax(0,1fr): verhindert, dass breite Kinder (Zeitraum-Leiste,
+           Chart) die Spalte aufziehen – sonst laeuft die Karte auf dem
+           Handy aus dem Bild. */
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.7rem;
+        background: #fff;
+      }
+
+      .detail-top {
+        display: grid;
+        gap: 0.45rem;
+      }
+
+      .detail-back {
+        justify-self: start;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 0.38rem 0.7rem;
+        background: var(--panel);
+        cursor: pointer;
+        font-size: 0.85rem;
+      }
+
+      .detail-title {
+        display: grid;
+        gap: 0.15rem;
+      }
+
+      .detail-title strong {
+        overflow-wrap: anywhere;
+      }
+
+      .detail-title span {
+        font-size: 0.88rem;
+        color: color-mix(in oklab, var(--text) 78%, var(--muted));
+      }
+
+      .detail-current {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+        padding: 0.55rem 0.65rem;
+        border-radius: 0.7rem;
+        background: linear-gradient(120deg, #fff6f3 0%, #fffdf9 70%);
+        border: 1px solid var(--border);
+      }
+
+      .cur-price {
+        display: grid;
+        gap: 0.1rem;
+      }
+
+      .cur-val {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: var(--accent);
+        line-height: 1.1;
+      }
+
+      .cur-label {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+
+      .delta-big {
+        display: grid;
+        justify-items: end;
+        gap: 0.1rem;
+        font-weight: 700;
+      }
+
+      .delta-big small {
+        font-weight: 400;
+        font-size: 0.72rem;
+        color: var(--muted);
+      }
+
+      .delta-big.down {
+        color: var(--good);
+      }
+
+      .delta-big.up {
+        color: var(--accent);
+      }
+
+      .fuel-chips {
+        display: flex;
+        gap: 0.4rem;
+        flex-wrap: wrap;
+      }
+
+      .chip {
+        border: 1px solid var(--border);
+        background: var(--panel);
+        border-radius: 999px;
+        padding: 0.34rem 0.7rem;
+        cursor: pointer;
+        font-size: 0.85rem;
+        white-space: nowrap;
+      }
+
+      .chip[aria-pressed="true"] {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+
+      .range-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+        margin-bottom: 0.35rem;
+      }
+
+      .range-hint {
+        font-size: 0.74rem;
+        color: var(--muted);
+      }
+
+      .range-selector {
+        display: flex;
+        gap: 0.3rem;
+        overflow-x: auto;
+        padding-bottom: 0.2rem;
+        scrollbar-width: thin;
+      }
+
+      .range-btn {
+        flex: 0 0 auto;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        border-radius: 0.55rem;
+        padding: 0.36rem 0.62rem;
+        cursor: pointer;
+        font-size: 0.84rem;
+        white-space: nowrap;
+      }
+
+      .range-btn[aria-pressed="true"] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        font-weight: 600;
+      }
+
+      .chart-wrap {
+        position: relative;
+        margin-top: 0.5rem;
+      }
+
+      .chart-host {
+        width: 100%;
+      }
+
+      .chart-host svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        touch-action: pan-y;
+      }
+
+      .chart-tip {
+        position: absolute;
+        z-index: 4;
+        transform: translate(-50%, -128%);
+        pointer-events: none;
+        background: #1f2a37;
+        color: #fff;
+        border-radius: 0.45rem;
+        padding: 0.24rem 0.45rem;
+        font-size: 0.74rem;
+        line-height: 1.25;
+        white-space: nowrap;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        opacity: 0;
+        transition: opacity 0.12s ease;
+      }
+
+      .chart-tip.visible {
+        opacity: 1;
+      }
+
+      .chart-tip b {
+        font-size: 0.84rem;
+      }
+
+      .stats-row {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.4rem;
+      }
+
+      .stat {
+        display: grid;
+        gap: 0.05rem;
+        padding: 0.4rem 0.5rem;
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: var(--panel);
+      }
+
+      .stat span {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+
+      .stat strong {
+        font-size: 0.95rem;
+        white-space: nowrap;
+      }
+
+      .coverage-note {
+        margin: 0;
+        font-size: 0.78rem;
+        color: var(--muted);
+        padding: 0.4rem 0.55rem;
+        border-radius: 0.55rem;
+        background: #f7f2e6;
+        border: 1px dashed var(--border);
+      }
+
+      .app-footer {
+        margin-top: 0.8rem;
+        padding: 0.9rem 1rem;
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        background: linear-gradient(180deg, #fffdf9 0%, #f7f1e7 100%);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.8rem;
+        flex-wrap: wrap;
+      }
+
+      .app-footer p {
+        margin: 0.25rem 0 0;
+        font-size: 0.88rem;
+        opacity: 0.82;
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .footer-links a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 0.5rem 0.8rem;
+        background: #fff;
+        color: inherit;
+        text-decoration: none;
+      }
+
+      /* ============================================================
+         Responsive Regeln – Werte identisch zu styles.css, hier aber
+         als @container, damit die 390px-Vorschau umschaltet.
+         In der echten App bleiben es @media (identische Breakpoints).
+         ============================================================ */
+      @container app (max-width: 1023px) {
+        .mobile-search-toggle {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 44px;
+          white-space: nowrap;
+          flex-shrink: 0;
+          font-weight: 600;
+        }
+
+        .header-tools {
+          display: none;
+        }
+
+        .header-tools.open {
+          display: grid;
+        }
+
+        .geo-btn {
+          width: 100%;
+          height: 44px;
+        }
+
+        /* Handy: Detailkarte ersetzt die Liste, bis "Zurück" getippt wird */
+        #detail-mobile-host {
+          display: none;
+        }
+
+        .detail-open #detail-mobile-host {
+          display: block;
+        }
+
+        .detail-open .panel-head,
+        .detail-open #station-list {
+          display: none;
+        }
+      }
+
+      @container app (min-width: 1024px) {
+        .view-controls,
+        .mobile-toggle {
+          display: none;
+        }
+
+        .content {
+          display: grid;
+          grid-template-columns: 40% 1fr;
+          gap: 0.8rem;
+          align-items: start;
+        }
+
+        .map-column {
+          margin-top: 0;
+          display: block;
+        }
+
+        .map-stage {
+          height: 240px;
+        }
+
+        .list-column,
+        .mobile-hidden {
+          display: block;
+        }
+
+        .detail-back {
+          display: none;
+        }
+      }
+
+      @container app (max-width: 767px) {
+        .app-header {
+          padding: 0.7rem;
+        }
+
+        .header-main {
+          flex-direction: column;
+          gap: 0.45rem;
+        }
+
+        .header-subtitle {
+          display: none;
+        }
+
+        .city-form {
+          width: 100%;
+          display: grid;
+          grid-template-columns: 1fr auto;
+          gap: 0.45rem;
+        }
+
+        .city-form input,
+        .city-form button,
+        .app-header button,
+        .mobile-toggle button,
+        .header-filters select {
+          min-height: 44px;
+          font-size: 16px;
+        }
+
+        .header-filters {
+          grid-template-columns: 1fr;
+          gap: 0.45rem;
+        }
+
+        .list-column,
+        .map-column {
+          padding: 0.7rem;
+          border-radius: 0.9rem;
+        }
+
+        .panel-head {
+          flex-wrap: wrap;
+        }
+
+        .panel-head button {
+          width: 100%;
+        }
+
+        .station-card {
+          padding: 0.7rem;
+          min-height: 96px;
+        }
+
+        .card-title {
+          font-size: 1.02rem;
+        }
+
+        .price {
+          font-size: 1.12rem;
+        }
+
+        .map-stage {
+          height: 42dvh;
+          min-height: 260px;
+        }
+
+        .cur-val {
+          font-size: 1.75rem;
+        }
+
+        .stats-row {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .range-btn {
+          min-height: 40px;
+          font-size: 0.88rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Nur Mockup-Werkzeug, nicht Teil der App -->
+    <div class="mockup-bar">
+      <strong>Mockup</strong>
+      <span class="bar-label">Preis-Historie · benzin-preise</span>
+      <button type="button" data-preview="desktop" aria-pressed="true">Desktop</button>
+      <button type="button" data-preview="mobile" aria-pressed="false">Handy (390 px)</button>
+      <span class="bar-spacer"></span>
+      <span class="bar-label">Preis antippen → Verlauf · Zeitraum &amp; Kraftstoff umschaltbar</span>
+    </div>
+
+    <div class="viewport desktop" id="viewport">
+      <div class="app-shell">
+        <header class="app-header">
+          <div class="header-main">
+            <div>
+              <h1>Benzinpreise bei Wörth am Rhein.</h1>
+              <p class="header-subtitle">
+                Kompakt vergleichen und direkt auf der Karte finden
+              </p>
+            </div>
+          </div>
+
+          <div class="header-tools" id="header-tools">
+            <form class="city-form" onsubmit="return false">
+              <input
+                type="text"
+                placeholder="Stadt eingeben, z. B. Wörth am Rhein"
+                aria-label="Stadt"
+              />
+              <button type="submit">Suchen</button>
+            </form>
+
+            <div class="header-filters">
+              <label>Kraftstoff
+                <select aria-label="Kraftstoff">
+                  <option>Super E5</option>
+                  <option selected>Super E10</option>
+                  <option>Diesel</option>
+                </select>
+              </label>
+              <label>Radius
+                <select aria-label="Radius">
+                  <option>3 km</option>
+                  <option selected>5 km</option>
+                  <option>10 km</option>
+                  <option>15 km</option>
+                </select>
+              </label>
+              <label>Sortierung
+                <select aria-label="Sortierung">
+                  <option selected>Preis</option>
+                  <option>Entfernung</option>
+                </select>
+              </label>
+            </div>
+
+            <button class="geo-btn" type="button" aria-label="Standort nutzen" title="Standort nutzen">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="4" />
+                <line x1="12" y1="2.5" x2="12" y2="7" />
+                <line x1="12" y1="17" x2="12" y2="21.5" />
+                <line x1="2.5" y1="12" x2="7" y2="12" />
+                <line x1="17" y1="12" x2="21.5" y2="12" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="view-controls">
+          <div class="mobile-toggle" role="tablist" aria-label="Ansicht umschalten">
+            <button type="button" role="tab" id="tab-list" aria-selected="true" class="active">Liste</button>
+            <button type="button" role="tab" id="tab-map" aria-selected="false">Karte</button>
+          </div>
+          <button type="button" class="mobile-search-toggle" id="search-toggle" aria-expanded="false">
+            Suche &amp; Filter
+          </button>
+        </div>
+
+        <main class="content">
+          <section class="list-column" id="list-column">
+            <div class="panel-head">
+              <div class="panel-head-main">
+                <strong id="result-count">6 Treffer</strong>
+                <div class="result-filters" aria-label="Aktive Suchfilter">
+                  <span>Super E10</span><span>5 km</span><span>Preis</span>
+                </div>
+                <p class="freshness-hint">Cache · 21.11., 16:11 – Nächste Aktualisierung in 10 min</p>
+              </div>
+              <button type="button" disabled>Aktualisieren</button>
+            </div>
+
+            <ul class="station-list" id="station-list"></ul>
+            <div id="detail-mobile-host"></div>
+          </section>
+
+          <section class="map-column" id="map-column">
+            <div class="map-canvas-wrap">
+              <div class="map-stage" role="img" aria-label="Karte (Platzhalter im Mockup)">
+                <span class="map-pin" style="left: 36%; top: 24%"></span>
+                <span class="map-pin" style="left: 70%; top: 74%"></span>
+                <div class="map-ring"></div>
+                <div class="map-cluster">4</div>
+                <span class="map-note">Karte · OpenStreetMap (Platzhalter)</span>
+              </div>
+            </div>
+
+            <div class="map-column-detail" id="detail-desktop-host">
+              <div class="detail-card" id="detail-card"></div>
+            </div>
+          </section>
+        </main>
+
+        <footer class="app-footer">
+          <div>
+            <strong>Rechtliches &amp; Quellen</strong>
+            <p>
+              Preisdaten via Tankerkönig, Kartendaten © OpenStreetMap-Mitwirkende,
+              Ortssuche via Open-Meteo.
+            </p>
+          </div>
+          <nav class="footer-links" aria-label="Rechtliche Informationen">
+            <a href="#impressum">Impressum</a>
+            <a href="#datenschutz">Datenschutz</a>
+          </nav>
+        </footer>
+      </div>
+    </div>
+
+    <script>
+      /* ============================================================
+         MOCK-DATEN
+         Nachgebildet: ein Job, der seit 2 Jahren alle 30 Minuten fuer
+         die beobachteten Tankstellen Preise sammelt.
+         Kurze Zeitraeume (24 h - 30 T) aus Halbstunden-Proben,
+         lange Zeitraeume (3 M - 5 J) aus Tagesaggregaten.
+         ============================================================ */
+      const NOW = new Date();
+      const DAY = 86400000;
+      const DATA_START = new Date(NOW.getTime() - 730 * DAY + DAY);
+
+      const STATIONS = [
+        { id: 'jet-kueh', name: 'JET WOERTH KUEHGRUNDDAMM 1', street: 'KUEHGRUNDDAMM 1', zip: '76744', place: 'WOERTH', dist: 2.2, isOpen: true, base: 1.869 },
+        { id: 'total-bahnhof', name: 'TotalEnergies Woerth', street: 'Bahnhofstr. 45', zip: '76744', place: 'Woerth', dist: 1.0, isOpen: true, base: 1.879 },
+        { id: 'total-pfortzer', name: 'TotalEnergies Woerth', street: 'Pfortzer Str. 3', zip: '76744', place: 'Woerth', dist: 2.5, isOpen: true, base: 1.879 },
+        { id: 'aral-hagenbach', name: 'Aral Tankstelle', street: 'Friedenstraße 2a', zip: '76767', place: 'Hagenbach', dist: 3.0, isOpen: true, base: 1.889 },
+        { id: 'avia-jockgrim', name: 'AVIA Tankstelle', street: 'Mittelwegring 1', zip: '76751', place: 'Jockgrim', dist: 3.8, isOpen: true, base: 1.849 },
+        { id: 'shell-rhein', name: 'Shell Tankstelle', street: 'Rheinstraße 12', zip: '76744', place: 'Woerth', dist: 4.1, isOpen: false, base: 1.899 },
+      ];
+
+      const FUELS = [
+        { key: 'e5', label: 'Super E5', offset: 0.06 },
+        { key: 'e10', label: 'Super E10', offset: 0 },
+        { key: 'diesel', label: 'Diesel', offset: 0.28 },
+      ];
+
+      const RANGES = [
+        { key: '24h', label: '24 h', ms: DAY, mode: 'step' },
+        { key: '2d', label: '2 T', ms: 2 * DAY, mode: 'step' },
+        { key: '7d', label: '7 T', ms: 7 * DAY, mode: 'step' },
+        { key: '30d', label: '30 T', ms: 30 * DAY, mode: 'bucket', bucketMs: 6 * 3600000 },
+        { key: '3m', label: '3 M', ms: 90 * DAY, mode: 'band' },
+        { key: '12m', label: '12 M', ms: 365 * DAY, mode: 'band' },
+        { key: '2y', label: '2 J', ms: 730 * DAY, mode: 'band' },
+        { key: '5y', label: '5 J', ms: 1825 * DAY, mode: 'band', bucketMs: 7 * DAY },
+      ];
+
+      // Tagesgang in Cent: teuer morgens 7-9 und abends 17-19, billig nachts 4-6
+      const INTRADAY_CT = [
+        0.4, 0.3, 0.2, 0, -0.4, -0.8, -0.6, 0.6, 0.9, 0.8, 0.4, 0.2,
+        0.3, 0.2, 0.1, 0.2, 0.5, 0.9, 1.0, 0.7, 0.3, 0, -0.2, 0.2,
+      ];
+
+      const hashSeed = (str) => {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i += 1) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      };
+
+      const makeRng = (seed) => {
+        let a = seed;
+        return () => {
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      };
+
+      const round3 = (v) => Math.round(v * 1000) / 1000;
+      const seriesCache = new Map();
+
+      function getSeries(station, fuelKey) {
+        const cacheKey = station.id + ':' + fuelKey;
+        if (seriesCache.has(cacheKey)) return seriesCache.get(cacheKey);
+
+        const rnd = makeRng(hashSeed(cacheKey));
+        const fuel = FUELS.find((f) => f.key === fuelKey);
+        const base = station.base + fuel.offset;
+
+        // 731 Tageswerte, wie aus price_daily (min/max/avg/first/last)
+        const daily = [];
+        let drift = 0;
+        for (let i = 730; i >= 0; i -= 1) {
+          const day = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() - i);
+          const doy = Math.floor((day - new Date(day.getFullYear(), 0, 0)) / DAY);
+          const seasonal = Math.sin((doy / 365) * Math.PI * 2 - 1.2) * 0.055;
+          drift = Math.max(-0.09, Math.min(0.09, drift + (rnd() - 0.5) * 0.004));
+          const spread = 0.018 + rnd() * 0.05;
+          const avg = round3(base + seasonal + drift);
+          daily.push({
+            t: day.getTime(),
+            avg,
+            min: round3(avg - spread * 0.55),
+            max: round3(avg + spread * 0.45),
+            first: round3(avg + spread * 0.2),
+            last: round3(avg - spread * 0.15),
+          });
+        }
+
+        // 30 Tage Halbstunden-Proben (wie price_snapshots, 48/Tag)
+        const half = [];
+        let held = null;
+        for (let d = 29; d >= 0; d -= 1) {
+          const dayStart = new Date(
+            NOW.getFullYear(),
+            NOW.getMonth(),
+            NOW.getDate() - d,
+          ).getTime();
+          const dayRow = daily[daily.length - 1 - d];
+          for (let s = 0; s < 48; s += 1) {
+            const t = dayStart + s * 1800000;
+            if (t > NOW.getTime()) break;
+            const target = round3(dayRow.avg + INTRADAY_CT[Math.floor(s / 2)] / 100);
+            // realitaetsnah: Preis bleibt stehen, aendert sich nur gelegentlich
+            if (held === null || rnd() < 0.45) held = target;
+            half.push({ t, v: held });
+          }
+        }
+
+        const result = { daily, half };
+        seriesCache.set(cacheKey, result);
+        return result;
+      }
+
+      /* ---------- Formatierung ---------- */
+      const fmtEur = (v, digits = 3) =>
+        typeof v === 'number' && Number.isFinite(v)
+          ? v.toLocaleString('de-DE', {
+              minimumFractionDigits: digits,
+              maximumFractionDigits: digits,
+            }) + ' €'
+          : '–';
+
+      const fmtCt = (v) =>
+        (Math.abs(v) * 100).toLocaleString('de-DE', {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        }) + ' ct';
+
+      const fmtDelta = (d) => (Math.abs(d) < 0.0005 ? '± 0' : (d < 0 ? '▼ ' : '▲ ') + fmtCt(d));
+
+      function fmtTick(t, rangeKey) {
+        const d = new Date(t);
+        if (rangeKey === '24h') {
+          return d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        }
+        if (rangeKey === '2d') {
+          return (
+            d.toLocaleDateString('de-DE', { weekday: 'short' }) +
+            ' ' +
+            d.toLocaleTimeString('de-DE', { hour: '2-digit' })
+          );
+        }
+        if (rangeKey === '7d' || rangeKey === '30d') {
+          return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+        }
+        if (rangeKey === '3m' || rangeKey === '12m') {
+          return d.toLocaleDateString('de-DE', { month: 'short' });
+        }
+        return String(d.getFullYear());
+      }
+
+      function fmtTip(t, rangeKey) {
+        const d = new Date(t);
+        const date = d.toLocaleDateString('de-DE', {
+          day: '2-digit',
+          month: '2-digit',
+          year: '2-digit',
+        });
+        if (rangeKey === '24h' || rangeKey === '2d') {
+          return date + ' · ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        }
+        return date;
+      }
+
+      /* ---------- Serien fuer einen Zeitraum ---------- */
+      function buildSeries(station, fuelKey, rangeKey) {
+        const range = RANGES.find((r) => r.key === rangeKey);
+        const series = getSeries(station, fuelKey);
+        const to = NOW.getTime();
+        const from = to - range.ms;
+        const out = { mode: range.mode, from, to, rangeKey, points: [] };
+
+        if (range.mode === 'step') {
+          out.points = series.half.filter((p) => p.t >= from);
+          return out;
+        }
+
+        if (range.mode === 'bucket') {
+          const src = series.half.filter((p) => p.t >= from);
+          const buckets = [];
+          let cur = null;
+          for (const p of src) {
+            const key = Math.floor((p.t - from) / range.bucketMs);
+            if (!cur || cur.key !== key) {
+              cur = { key, t: from + key * range.bucketMs, vals: [] };
+              buckets.push(cur);
+            }
+            cur.vals.push(p.v);
+          }
+          out.points = buckets.map((b) => ({
+            t: b.t,
+            v: round3(b.vals.reduce((a, c) => a + c, 0) / b.vals.length),
+            min: Math.min(...b.vals),
+            max: Math.max(...b.vals),
+          }));
+          return out;
+        }
+
+        let rows = series.daily.filter((d) => d.t >= from);
+        if (range.bucketMs) {
+          const buckets = [];
+          let cur = null;
+          for (const d of rows) {
+            const key = Math.floor(d.t / range.bucketMs);
+            if (!cur || cur.key !== key) {
+              cur = { key, t: d.t, rows: [] };
+              buckets.push(cur);
+            }
+            cur.rows.push(d);
+          }
+          rows = buckets.map((b) => ({
+            t: b.t,
+            avg: round3(b.rows.reduce((a, r) => a + r.avg, 0) / b.rows.length),
+            min: Math.min(...b.rows.map((r) => r.min)),
+            max: Math.max(...b.rows.map((r) => r.max)),
+          }));
+        }
+        out.points = rows.map((d) => ({ t: d.t, v: d.avg, min: d.min, max: d.max }));
+        return out;
+      }
+
+      const latest = (station, fuelKey) => {
+        const series = getSeries(station, fuelKey);
+        const last = series.half[series.half.length - 1];
+        const target = NOW.getTime() - DAY;
+        let past = series.half[0].v;
+        for (const p of series.half) {
+          if (p.t <= target) past = p.v;
+          else break;
+        }
+        return { value: last.v, delta: last.v - past };
+      };
+
+      function statsFor(st) {
+        if (!st.points.length) return null;
+        const mins = st.points.map((p) => (typeof p.min === 'number' ? p.min : p.v));
+        const maxs = st.points.map((p) => (typeof p.max === 'number' ? p.max : p.v));
+        const avg = st.points.reduce((a, p) => a + p.v, 0) / st.points.length;
+        return {
+          min: Math.min(...mins),
+          max: Math.max(...maxs),
+          avg,
+          current: st.points[st.points.length - 1].v,
+          points: st.points.length,
+        };
+      }
+
+      /* ---------- Zustand ---------- */
+      const viewport = document.getElementById('viewport');
+      const isWide = () => viewport.clientWidth >= 1024;
+
+      const state = {
+        stationId: 'jet-kueh',
+        fuel: 'e10',
+        range: '24h',
+        view: 'list',
+        detailOpen: false,
+      };
+
+      const fuelLabel = () => FUELS.find((f) => f.key === state.fuel).label;
+      const stationById = (id) => STATIONS.find((s) => s.id === id);
+      const esc = (s) =>
+        String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+      /* ---------- Sparkline in der Liste (7 Tage) ---------- */
+      function sparkline(station) {
+        const rows = getSeries(station, state.fuel).daily.slice(-7);
+        const w = 62;
+        const h = 22;
+        const p = 2;
+        const vals = rows.map((r) => r.avg);
+        const lo = Math.min(...vals);
+        const hi = Math.max(...vals);
+        const span = hi - lo || 0.01;
+        const pts = vals
+          .map((v, i) => {
+            const x = p + (i / (vals.length - 1)) * (w - p * 2);
+            const y = h - p - ((v - lo) / span) * (h - p * 2);
+            return x.toFixed(1) + ',' + y.toFixed(1);
+          })
+          .join(' ');
+        const color = vals[vals.length - 1] <= vals[0] ? '#2f7d4f' : '#b63a2b';
+        return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" /></svg>`;
+      }
+
+      /* ---------- Ergebnisliste ---------- */
+      function renderList() {
+        document.getElementById('result-count').textContent = `${STATIONS.length} Treffer`;
+        document.getElementById('station-list').innerHTML = STATIONS.map((s) => {
+          const info = latest(s, state.fuel);
+          const expanded = s.id === state.stationId && state.detailOpen;
+          return `<li class="station-card${s.id === state.stationId ? ' selected' : ''}">
+            <button type="button" class="card-select" data-select="${s.id}">
+              <span class="card-title">${esc(s.name)}</span>
+              <span class="card-sub">${esc(s.street)}, ${s.zip} ${esc(s.place)}</span>
+              <span class="card-meta">${s.dist.toFixed(2)} km · ${s.isOpen ? 'Offen' : 'Geschlossen'}</span>
+            </button>
+            <div class="card-price">
+              <button type="button" class="price-btn" data-history="${s.id}" aria-expanded="${expanded}" aria-label="Preisverlauf für ${esc(s.name)} anzeigen">
+                <span class="price">${fmtEur(info.value)}</span>
+                <span class="price-cta">Verlauf</span>
+              </button>
+              <span class="delta ${info.delta <= 0 ? 'down' : 'up'}">${fmtDelta(info.delta)}</span>
+              ${sparkline(s)}
+            </div>
+          </li>`;
+        }).join('');
+      }
+
+      /* ---------- Detailkarte mit Verlauf ---------- */
+      function renderDetail() {
+        const card = document.getElementById('detail-card');
+        const station = stationById(state.stationId);
+        if (!station) {
+          card.innerHTML = '';
+          return;
+        }
+
+        const info = latest(station, state.fuel);
+        const st = buildSeries(station, state.fuel, state.range);
+        const stats = statsFor(st);
+        const firstT = st.points.length ? st.points[0].t : null;
+        const missing = Boolean(firstT) && firstT - st.from > DAY;
+
+        card.innerHTML = `
+          <div class="detail-top">
+            <button type="button" class="detail-back" data-close>← Zurück zur Liste</button>
+            <div class="detail-title">
+              <strong>${esc(station.name)}</strong>
+              <span>${esc(station.street)}, ${station.zip} ${esc(station.place)} · ${station.dist.toFixed(2)} km · ${station.isOpen ? 'Offen' : 'Geschlossen'}</span>
+            </div>
+          </div>
+
+          <div class="detail-current">
+            <div class="cur-price">
+              <span class="cur-val">${fmtEur(info.value)}</span>
+              <span class="cur-label">${fuelLabel()} · aktuell</span>
+            </div>
+            <div class="delta-big ${info.delta <= 0 ? 'down' : 'up'}">
+              ${fmtDelta(info.delta)}
+              <small>gegenüber gestern</small>
+            </div>
+          </div>
+
+          <div class="fuel-chips" role="group" aria-label="Kraftstoff">
+            ${FUELS.map(
+              (f) =>
+                `<button type="button" class="chip" data-fuel="${f.key}" aria-pressed="${f.key === state.fuel}">${f.label}</button>`,
+            ).join('')}
+          </div>
+
+          <div>
+            <div class="range-head">
+              <strong>Verlauf</strong>
+              <span class="range-hint">Beobachtung alle 30 min</span>
+            </div>
+            <div class="range-selector" role="group" aria-label="Zeitraum">
+              ${RANGES.map(
+                (r) =>
+                  `<button type="button" class="range-btn" data-range="${r.key}" aria-pressed="${r.key === state.range}">${r.label}</button>`,
+              ).join('')}
+            </div>
+          </div>
+
+          <div class="chart-wrap">
+            <div class="chart-host" id="chart-host"></div>
+            <div class="chart-tip" id="chart-tip"></div>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat"><span>Tief</span><strong>${stats ? fmtEur(stats.min) : '–'}</strong></div>
+            <div class="stat"><span>Hoch</span><strong>${stats ? fmtEur(stats.max) : '–'}</strong></div>
+            <div class="stat"><span>Ø</span><strong>${stats ? fmtEur(stats.avg, 2) : '–'}</strong></div>
+            <div class="stat"><span>${st.mode === 'step' ? 'Proben' : 'Punkte'}</span><strong>${stats ? stats.points : 0}</strong></div>
+          </div>
+
+          <p class="coverage-note">
+            Eigenmessung ab ${DATA_START.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })} · angezeigt werden beobachtete Min/Max/Ø, nicht das amtliche Tagesextrem.${missing ? ' Der Anfang des Zeitraums liegt vor dem ersten Messwert.' : ''}
+          </p>
+        `;
+
+        chartState = st;
+        requestAnimationFrame(drawChart);
+      }
+
+      /* ---------- Chart (eigenes SVG, keine Lib) ---------- */
+      let chartState = null;
+
+      function drawChart() {
+        const host = document.getElementById('chart-host');
+        const tip = document.getElementById('chart-tip');
+        if (!host) return;
+
+        if (!chartState || !chartState.points.length) {
+          host.innerHTML =
+            '<p class="state">Für diesen Zeitraum liegen noch keine Beobachtungen vor.</p>';
+          return;
+        }
+
+        const st = chartState;
+        const wide = isWide();
+        const width = Math.max(260, Math.round(host.clientWidth || 320));
+        const height = wide ? 250 : 186;
+        const pad = { l: 44, r: 10, t: 12, b: 24 };
+        const plotW = width - pad.l - pad.r;
+        const plotH = height - pad.t - pad.b;
+
+        const all = [];
+        for (const p of st.points) {
+          all.push(p.v);
+          if (typeof p.min === 'number') all.push(p.min);
+          if (typeof p.max === 'number') all.push(p.max);
+        }
+        let lo = Math.min(...all);
+        let hi = Math.max(...all);
+        if (hi - lo < 0.02) {
+          const mid = (hi + lo) / 2;
+          lo = mid - 0.01;
+          hi = mid + 0.01;
+        }
+        const margin = (hi - lo) * 0.12;
+        lo -= margin;
+        hi += margin;
+
+        const x = (t) => pad.l + ((t - st.from) / (st.to - st.from)) * plotW;
+        const y = (v) => pad.t + (1 - (v - lo) / (hi - lo)) * plotH;
+
+        let grid = '';
+        // Nachkommastellen so waehlen, dass sich benachbarte Labels sichtbar
+        // unterscheiden (bei 24 h liegen die Preise oft nur 2-3 ct auseinander)
+        const tickStep = (hi - lo) / 4;
+        const decimals = Math.max(2, Math.min(3, Math.ceil(-Math.log10(tickStep))));
+        for (let i = 0; i <= 4; i += 1) {
+          const v = lo + ((hi - lo) * i) / 4;
+          const yy = y(v);
+          grid += `<line x1="${pad.l}" y1="${yy.toFixed(1)}" x2="${width - pad.r}" y2="${yy.toFixed(1)}" stroke="#e7e0d2" stroke-width="1" />`;
+          grid += `<text x="${pad.l - 6}" y="${(yy + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#5c6570">${v.toFixed(decimals).replace('.', ',')}</text>`;
+        }
+
+        const xTicks = wide ? 6 : 4;
+        let axis = '';
+        for (let i = 0; i <= xTicks; i += 1) {
+          const t = st.from + ((st.to - st.from) * i) / xTicks;
+          const anchor = i === 0 ? 'start' : i === xTicks ? 'end' : 'middle';
+          axis += `<text x="${x(t).toFixed(1)}" y="${height - 6}" text-anchor="${anchor}" font-size="10" fill="#5c6570">${fmtTick(t, st.rangeKey)}</text>`;
+        }
+
+        let line = '';
+        if (st.mode === 'step') {
+          line = `M ${x(st.points[0].t).toFixed(1)},${y(st.points[0].v).toFixed(1)}`;
+          for (let i = 1; i < st.points.length; i += 1) {
+            const prevY = y(st.points[i - 1].v).toFixed(1);
+            const currX = x(st.points[i].t).toFixed(1);
+            line += ` L ${currX},${prevY} L ${currX},${y(st.points[i].v).toFixed(1)}`;
+          }
+        } else {
+          line = st.points
+            .map((p, i) => `${i ? 'L' : 'M'} ${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`)
+            .join(' ');
+        }
+
+        let band = '';
+        if (st.mode === 'band') {
+          const up = st.points
+            .map((p, i) => `${i ? 'L' : 'M'} ${x(p.t).toFixed(1)},${y(p.max).toFixed(1)}`)
+            .join(' ');
+          const down = [...st.points]
+            .reverse()
+            .map((p) => `L ${x(p.t).toFixed(1)},${y(p.min).toFixed(1)}`)
+            .join(' ');
+          band = `<path d="${up} ${down} Z" fill="#f9d7cd" opacity="0.7" />`;
+        }
+
+        let gap = '';
+        const firstT = st.points[0].t;
+        if (firstT - st.from > DAY) {
+          const gw = x(firstT) - pad.l;
+          gap = `<rect x="${pad.l}" y="${pad.t}" width="${gw.toFixed(1)}" height="${plotH}" fill="url(#hatch)" />
+            <text x="${(pad.l + gw / 2).toFixed(1)}" y="${(pad.t + plotH / 2).toFixed(1)}" text-anchor="middle" font-size="10" fill="#8a8577">keine Messwerte</text>`;
+        }
+
+        host.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Preisverlauf">
+          <defs>
+            <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="6" stroke="#ddd5c6" stroke-width="1.5" />
+            </pattern>
+          </defs>
+          ${grid}
+          ${gap}
+          ${band}
+          <path d="${line}" fill="none" stroke="#b63a2b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+          <line id="chart-cross" x1="0" y1="${pad.t}" x2="0" y2="${pad.t + plotH}" stroke="#1f2a37" stroke-width="1" stroke-dasharray="3 3" opacity="0" />
+          <circle id="chart-dot" r="4" fill="#b63a2b" stroke="#fff" stroke-width="2" opacity="0" />
+          <rect id="chart-hit" x="${pad.l}" y="${pad.t}" width="${plotW}" height="${plotH}" fill="transparent" />
+          ${axis}
+        </svg>`;
+
+        if (tip) tip.classList.remove('visible');
+        attachHover(host, st, x, y, width);
+      }
+
+      /* ---------- Crosshair + Tooltip ---------- */
+      function attachHover(host, st, x, y, width) {
+        const svg = host.querySelector('svg');
+        const hit = host.querySelector('#chart-hit');
+        const cross = host.querySelector('#chart-cross');
+        const dot = host.querySelector('#chart-dot');
+        const tip = document.getElementById('chart-tip');
+        if (!svg || !hit || !cross || !dot || !tip) return;
+
+        const show = (ev) => {
+          const rect = svg.getBoundingClientRect();
+          const px = ((ev.clientX - rect.left) / rect.width) * width;
+          let best = 0;
+          let bestD = Infinity;
+          st.points.forEach((p, i) => {
+            const d = Math.abs(x(p.t) - px);
+            if (d < bestD) {
+              bestD = d;
+              best = i;
+            }
+          });
+          const p = st.points[best];
+          const cx = x(p.t);
+          const cy = y(p.v);
+          cross.setAttribute('x1', cx);
+          cross.setAttribute('x2', cx);
+          cross.setAttribute('opacity', '0.45');
+          dot.setAttribute('cx', cx);
+          dot.setAttribute('cy', cy);
+          dot.setAttribute('opacity', '1');
+          tip.innerHTML =
+            `<b>${fmtEur(p.v)}</b><br />${fmtTip(p.t, st.rangeKey)}` +
+            (typeof p.min === 'number'
+              ? `<br />Spanne ${fmtEur(p.min)} – ${fmtEur(p.max)}`
+              : '');
+          const scale = rect.width / width;
+          const clamped = Math.max(52, Math.min(width - 52, cx));
+          tip.style.left = clamped * scale + 'px';
+          tip.style.top = cy * scale + 'px';
+          tip.classList.add('visible');
+        };
+
+        const hide = () => {
+          cross.setAttribute('opacity', '0');
+          dot.setAttribute('opacity', '0');
+          tip.classList.remove('visible');
+        };
+
+        hit.addEventListener('pointermove', show);
+        hit.addEventListener('pointerdown', show);
+        svg.addEventListener('pointerleave', hide);
+      }
+
+      /* ---------- Layout: Detailkarte an der richtigen Stelle ---------- */
+      function placeDetail() {
+        const card = document.getElementById('detail-card');
+        const target = isWide()
+          ? document.getElementById('detail-desktop-host')
+          : document.getElementById('detail-mobile-host');
+        if (card.parentElement !== target) target.appendChild(card);
+        viewport.classList.toggle('detail-open', state.detailOpen && !isWide());
+        // erst nach dem Verschieben messen: vorher ist die Karte evtl. in einem
+        // versteckten Container und haette clientWidth 0
+        drawChart();
+      }
+
+      function applyView() {
+        const listCol = document.getElementById('list-column');
+        const mapCol = document.getElementById('map-column');
+        const wide = isWide();
+        listCol.classList.toggle('mobile-hidden', !wide && state.view === 'map');
+        mapCol.classList.toggle('mobile-hidden', !wide && state.view !== 'map');
+
+        const tabList = document.getElementById('tab-list');
+        const tabMap = document.getElementById('tab-map');
+        tabList.classList.toggle('active', state.view === 'list');
+        tabMap.classList.toggle('active', state.view === 'map');
+        tabList.setAttribute('aria-selected', String(state.view === 'list'));
+        tabMap.setAttribute('aria-selected', String(state.view === 'map'));
+      }
+
+      function renderAll() {
+        renderList();
+        renderDetail();
+        placeDetail();
+        applyView();
+      }
+
+      function openHistory(id) {
+        state.stationId = id;
+        state.detailOpen = true;
+        state.view = 'list';
+        renderAll();
+        if (!isWide()) {
+          document.getElementById('detail-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      /* ---------- Events ---------- */
+      document.addEventListener('click', (ev) => {
+        const select = ev.target.closest('[data-select]');
+        if (select) {
+          state.stationId = select.dataset.select;
+          state.detailOpen = true;
+          renderAll();
+          return;
+        }
+
+        const history = ev.target.closest('[data-history]');
+        if (history) {
+          openHistory(history.dataset.history);
+          return;
+        }
+
+        const fuel = ev.target.closest('[data-fuel]');
+        if (fuel) {
+          state.fuel = fuel.dataset.fuel;
+          renderList();
+          renderDetail();
+          placeDetail();
+          return;
+        }
+
+        const range = ev.target.closest('[data-range]');
+        if (range) {
+          state.range = range.dataset.range;
+          renderDetail();
+          placeDetail();
+          return;
+        }
+
+        if (ev.target.closest('[data-close]')) {
+          state.detailOpen = false;
+          renderAll();
+          return;
+        }
+
+        const preview = ev.target.closest('[data-preview]');
+        if (preview) {
+          const mode = preview.dataset.preview;
+          viewport.classList.toggle('mobile', mode === 'mobile');
+          viewport.classList.toggle('desktop', mode === 'desktop');
+          document
+            .querySelectorAll('[data-preview]')
+            .forEach((b) => b.setAttribute('aria-pressed', String(b === preview)));
+          requestAnimationFrame(() => {
+            renderAll();
+            drawChart();
+          });
+          return;
+        }
+
+        if (ev.target.closest('#tab-list')) {
+          state.view = 'list';
+          applyView();
+          return;
+        }
+
+        if (ev.target.closest('#tab-map')) {
+          state.view = 'map';
+          applyView();
+          return;
+        }
+
+        const searchToggle = ev.target.closest('#search-toggle');
+        if (searchToggle) {
+          const tools = document.getElementById('header-tools');
+          const open = tools.classList.toggle('open');
+          searchToggle.setAttribute('aria-expanded', String(open));
+          searchToggle.textContent = open ? 'Suche schließen' : 'Suche & Filter';
+        }
+      });
+
+      /* ---------- Resize (Vorschau-Umschaltung / Fensterbreite) ---------- */
+      let lastWidth = 0;
+      let resizeFrame = 0;
+      const onResize = () => {
+        const width = viewport.clientWidth;
+        if (width === lastWidth) return;
+        lastWidth = width;
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(() => {
+          renderAll();
+          drawChart();
+        });
+      };
+
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(onResize).observe(viewport);
+      }
+      window.addEventListener('resize', onResize);
+
+      /* ---------- Start ---------- */
+      state.detailOpen = isWide();
+      lastWidth = viewport.clientWidth;
+      renderAll();
+      requestAnimationFrame(drawChart);
+    </script>
+
+  </body>
+</html>

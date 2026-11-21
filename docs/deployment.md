@@ -11,14 +11,16 @@
 | API-Domain | `benzin-api.elmarhepp.de` |
 | Web-Port | `3001` |
 | API-Port | `3002` |
-| Netzwerk | `apps-net` (external) |
+| Container | `web`, `api`, `history-job`, `db` |
+| Netzwerk | eigenes Compose-Netz (bewusst **kein** `apps-net`) |
 | Server-Pfad | `/var/www/benzin-preise` |
 
 ## Voraussetzungen
 
 - Hetzner-Server mit installiertem [Deployment-Standard](deployment-standard.md)
 - `deploy-app.sh` installiert (`/usr/local/bin/deploy-app.sh`)
-- `apps-net` existiert (`docker network create apps-net`)
+- Docker + Compose-Plugin
+
 
 ## Deployment (Erstinstallation)
 
@@ -45,9 +47,19 @@ APP_SLUG=benzin-preise
 WEB_PORT=3001
 API_PORT=3002
 
+# === Datenbank (Preis-Historie) ===
+# Passwort erzeugen: openssl rand -base64 32
+POSTGRES_USER=app
+POSTGRES_DB=benzin
+POSTGRES_PASSWORD=<generiertes-passwort>
+DATABASE_URL=postgresql://app:<generiertes-passwort>@db:5432/benzin
+
 # === Tankerkoenig API ===
 TANK_API_KEY=<dein-echter-api-key>
 ```
+
+`DATABASE_URL` muss zu `POSTGRES_USER`/`POSTGRES_PASSWORD`/`POSTGRES_DB` passen -
+der Host ist der Servicename `db` im Compose-Netz.
 
 ### 3. Deployen
 
@@ -55,14 +67,23 @@ TANK_API_KEY=<dein-echter-api-key>
 deploy-app.sh benzin-preise
 ```
 
-### 4. Container ins `apps-net` einbinden
+Beim ersten Start passiert automatisch:
+
+- `db` legt das Volume `dbdata` an
+- `api` und `history-job` spielen die Migrationen ein (`backend/db/migrations/`)
+- `history-job` fuellt die Tankstellen der Heimatregion und misst sofort einmal
+
+### 4. Pruefen
 
 ```bash
-docker network connect apps-net benzin-preise_api-1
-docker network connect apps-net benzin-preise_web-1
+docker compose ps
+docker compose logs -f history-job        # ein Lauf alle 30 Minuten
+curl -s localhost:3002/health             # database: postgres
+curl -s localhost:3002/api/history/coverage
 ```
 
 ### 5. Nginx-Konfiguration
+
 
 ```bash
 sudo nano /etc/nginx/sites-available/benzin-preise.conf
@@ -149,7 +170,23 @@ deploy-app.sh benzin-preise
 
 ```bash
 deploy-app.sh benzin-preise logs
+docker compose logs -f history-job
 ```
+
+## Backup (Pflicht)
+
+Die Preishistorie ist der einzige Teil der App, der sich nicht wiederherstellen
+laesst - Tankerkoenig liefert die Vergangenheit nicht nach. Taeglich sichern:
+
+```bash
+# /usr/local/bin/backup-benzin.sh
+cd /var/www/benzin-preise
+docker compose exec -T db pg_dump -U "${POSTGRES_USER:-app}" "${POSTGRES_DB:-benzin}" \
+  | gzip > /var/backups/benzin/benzin-$(date +%F).sql.gz
+find /var/backups/benzin -name 'benzin-*.sql.gz' -mtime +30 -delete
+```
+
+Per Host-Cron taeglich um 03:30 aufrufen.
 
 ## Rollback
 
@@ -157,8 +194,18 @@ deploy-app.sh benzin-preise logs
 deploy-app.sh benzin-preise rollback
 ```
 
+Achtung: ein Rollback auf einen Stand **vor** der Historie laesst das
+`history-job`-Service verschwinden - die Daten im Volume `dbdata` bleiben aber
+erhalten und werden von einem spaeteren Deploy weiter genutzt.
+
 ## Bekannte Stolpersteine
 
 - Bei Domainwechsel `FRONTEND_ORIGIN` im Backend aktualisieren und neu deployen
-- Historische Preisdaten sind upstream nicht retroaktiv verfügbar
-- Nach Migration auf `apps-net`: alte Default-Netzwerke mit `docker network prune` bereinigen
+- Historische Preisdaten sind upstream nicht retroaktiv verfuegbar - die Historie
+  beginnt mit dem ersten Job-Lauf
+- Ohne `DATABASE_URL` laeuft die App, aber Verlaufs-Chart und Sparkline fehlen
+  (`/health` zeigt dann `database: "disabled"`)
+- `price_snapshots` wird nach `HISTORY_SNAPSHOT_RETENTION_DAYS` (Default 90)
+  geleert; `price_changes` und `price_daily` bleiben dauerhaft
+- Ob die App korrekt sammelt, zeigt `curl localhost:3002/api/history/coverage`
+
