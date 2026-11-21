@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchStations, geocodeCity } from "./api";
+import { fetchSparklines, fetchStations, geocodeCity } from "./api";
 import { Filters } from "./components/Filters";
 import { MapPanel } from "./components/MapPanel";
+import { StationDetail } from "./components/StationDetail";
 import { StationList } from "./components/StationList";
-import type { FuelType, Station } from "./types";
+import { HISTORY_RANGES } from "./components/RangeSelector";
+import { useIsWide } from "./hooks";
+import type { FuelType, HistoryRange, SparklineItem, Station } from "./types";
 
 type ViewMode = "list" | "map";
 type LegalPage = "app" | "impressum" | "datenschutz";
@@ -11,6 +14,25 @@ type LegalPage = "app" | "impressum" | "datenschutz";
 const defaultRadius = Number(import.meta.env.VITE_DEFAULT_RADIUS_KM || 5);
 const defaultFuel: FuelType = "e10";
 const geolocationEnabled = import.meta.env.VITE_ENABLE_GEOLOCATION !== "false";
+
+// Verlauf-Deeplink: #station=<uuid>&range=<zeitraum>. Alles andere bleibt die
+// bestehende Hash-Navigation zu Impressum/Datenschutz.
+const parseHistoryHash = (hash: string) => {
+  const raw = hash.startsWith("#") ? hash.slice(1) : hash;
+  if (!raw || !raw.includes("station=")) {
+    return { stationId: null as string | null, range: null as HistoryRange | null };
+  }
+
+  const params = new URLSearchParams(raw);
+  const stationId = params.get("station");
+  const rangeParam = params.get("range");
+  const range = HISTORY_RANGES.some((entry) => entry.key === rangeParam)
+    ? (rangeParam as HistoryRange)
+    : null;
+
+  return { stationId: stationId || null, range };
+};
+
 
 // Betreiberangaben kommen aus der Umgebung, nie aus dem Quelltext: sonst liegt
 // eine ladungsfähige Anschrift in einem öffentlichen Repository. Fehlt ein
@@ -327,6 +349,12 @@ export const App = () => {
   const [locationLabel, setLocationLabel] = useState("Wörth am Rhein");
   const [resolvingCity, setResolvingCity] = useState(false);
   const [headerPanelOpen, setHeaderPanelOpen] = useState(false);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [range, setRange] = useState<HistoryRange>("24h");
+  const [sparklines, setSparklines] = useState<Record<string, SparklineItem>>({});
+  const isWide = useIsWide();
+
 
   const fuelLabel =
     fuel === "e5" ? "Super E5" : fuel === "e10" ? "Super E10" : "Diesel";
@@ -344,12 +372,21 @@ export const App = () => {
       return;
     }
 
-    const syncActivePage = () => {
+    const syncFromHash = () => {
       setActivePage(getLegalPageFromHash(window.location.hash));
+      const parsed = parseHistoryHash(window.location.hash);
+      if (parsed.range) {
+        setRange(parsed.range);
+      }
+      if (parsed.stationId) {
+        setDetailId(parsed.stationId);
+        setDetailOpen(true);
+      }
     };
 
-    window.addEventListener("hashchange", syncActivePage);
-    return () => window.removeEventListener("hashchange", syncActivePage);
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
   }, []);
 
   useEffect(() => {
@@ -421,6 +458,7 @@ export const App = () => {
       setResponseSource(response.source);
       setIsStale(response.stale);
       setSelectedId(response.stations[0]?.id || null);
+      setDetailId((current) => current ?? response.stations[0]?.id ?? null);
     } catch (loadError) {
       const message =
         loadError instanceof Error
@@ -445,6 +483,36 @@ export const App = () => {
 
     void loadStations();
   }, [activePage, fuel, radius, sort, position.lat, position.lng]);
+
+  // Sparkline + "gegenüber gestern" fuer die Ergebnisliste: ein Aufruf fuer
+  // alle sichtbaren Tankstellen, Fehler sind hier unkritisch.
+  useEffect(() => {
+    if (activePage !== "app" || stations.length === 0) {
+      setSparklines({});
+      return;
+    }
+
+    let cancelled = false;
+    void fetchSparklines({ stationIds: stations.map((station) => station.id), fuel })
+      .then((response) => {
+        if (cancelled || !response) {
+          return;
+        }
+        const next: Record<string, SparklineItem> = {};
+        for (const item of response.items) {
+          next[item.stationId] = item;
+        }
+        setSparklines(next);
+      })
+      .catch(() => {
+        // Ohne Historie bleibt die Liste eben ohne Sparkline.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activePage, stations, fuel]);
+
 
   const detectLocation = () => {
     if (!geolocationEnabled || !navigator.geolocation) {
@@ -486,9 +554,91 @@ export const App = () => {
     }
   };
 
+  // Marker in der Karte: markieren und Karte stehen lassen.
+  // Frueher hing an diesem Handler auch der Tipp auf eine Listenkachel - der
+  // wechselte auf dem Handy in die Kartensicht und der Verlauf war weg.
   const handleSelectStation = (stationId: string) => {
     setSelectedId(stationId);
+    setDetailId(stationId);
+    setDetailOpen(false);
     setViewMode("map");
+  };
+
+  // Aus der aufgeklappten Kachel heraus zur Karte: gleiche Tankstelle bleibt
+  // markiert, die Kachel bleibt offen, damit der Rueckweg zur Liste nichts kostet.
+  const handleShowOnMap = (stationId: string) => {
+    setSelectedId(stationId);
+    setDetailId(stationId);
+    setViewMode("map");
+  };
+
+  const detailStation =
+    stations.find((station) => station.id === detailId) ??
+    stations.find((station) => station.id === selectedId) ??
+    null;
+
+  const writeHistoryHash = (stationId: string | null, nextRange: HistoryRange) => {
+    if (typeof window === "undefined" || !stationId) {
+      return;
+    }
+    const next = `#station=${stationId}&range=${nextRange}`;
+    if (window.location.hash !== next) {
+      window.history.replaceState(null, "", next);
+    }
+  };
+
+  const handleOpenHistory = (stationId: string) => {
+    setSelectedId(stationId);
+    setDetailId(stationId);
+    setDetailOpen(true);
+    setViewMode("list");
+    writeHistoryHash(stationId, range);
+  };
+
+  const handleCloseDetail = () => {
+    setDetailOpen(false);
+    if (typeof window !== "undefined" && window.location.hash.startsWith("#station=")) {
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${window.location.search}`,
+      );
+    }
+  };
+
+  const handleRangeChange = (nextRange: HistoryRange) => {
+    setRange(nextRange);
+    writeHistoryHash(detailStation?.id ?? null, nextRange);
+  };
+
+  /**
+   * Tipp auf eine Listenkachel.
+   *
+   * Handy: die Kachel klappt an Ort und Stelle auf und zeigt den Verlauf. Die
+   * Liste bleibt sichtbar, damit der Vergleich zwischen Tankstellen nicht
+   * verloren geht - frueher sprang die Ansicht stattdessen in die Karte, wo es
+   * keinen Verlauf gibt. Zweiter Tipp auf dieselbe Kachel klappt wieder zu.
+   *
+   * Ab 1024 px sind Liste, Karte und Detailkarte gleichzeitig sichtbar: dort
+   * markiert der Tipp nur die Tankstelle, die Detailkarte bleibt unter der Karte.
+   */
+  const handleCardSelect = (stationId: string) => {
+    setSelectedId(stationId);
+
+    if (isWide) {
+      setDetailId(stationId);
+      setDetailOpen(false);
+      return;
+    }
+
+    if (detailOpen && detailId === stationId) {
+      handleCloseDetail();
+      return;
+    }
+
+    setDetailId(stationId);
+    setDetailOpen(true);
+    writeHistoryHash(stationId, range);
   };
 
   if (activePage !== "app") {
@@ -663,7 +813,24 @@ export const App = () => {
             <StationList
               stations={stations}
               selectedId={selectedId}
-              onSelect={handleSelectStation}
+              sparklines={sparklines}
+              onSelect={handleCardSelect}
+              onOpenHistory={handleOpenHistory}
+              expandable={!isWide}
+              expandedId={!isWide && detailOpen ? detailStation?.id ?? null : null}
+              renderExpanded={(station) => (
+                <StationDetail
+                  station={station}
+                  fuel={fuel}
+                  range={range}
+                  onFuelChange={setFuel}
+                  onRangeChange={handleRangeChange}
+                  onClose={handleCloseDetail}
+                  closeLabel="← Einklappen"
+                  onShowOnMap={() => handleShowOnMap(station.id)}
+                  inline
+                />
+              )}
             />
           ) : null}
         </section>
@@ -678,6 +845,19 @@ export const App = () => {
             onSelect={handleSelectStation}
             isActive={viewMode === "map"}
           />
+
+          {isWide && detailStation ? (
+            <div className="detail-desktop-host">
+              <StationDetail
+                station={detailStation}
+                fuel={fuel}
+                range={range}
+                onFuelChange={setFuel}
+                onRangeChange={handleRangeChange}
+                onClose={handleCloseDetail}
+              />
+            </div>
+          ) : null}
         </section>
       </main>
 

@@ -278,9 +278,14 @@ select {
   gap: 0.65rem;
 }
 
+/* Tankstellen-Karte: links Infos, rechts Preis mit Verlauf-Einstieg.
+   Zwei getrennte Buttons, damit "auf Karte zeigen" und "Verlauf oeffnen"
+   nicht in einem verschachtelten Button landen. */
 .station-card {
-  width: 100%;
-  text-align: left;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: stretch;
   border-radius: 0.9rem;
   border: 1px solid var(--border);
   background: #fff;
@@ -293,34 +298,95 @@ select {
   background: #fff6f3;
 }
 
-.station-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: start;
-  gap: 0.75rem;
+.card-select {
+  display: grid;
+  gap: 0.18rem;
+  align-content: start;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.station-head strong {
+.card-title {
+  font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+.card-sub {
+  font-size: 0.92rem;
+}
+
+.card-meta {
+  display: flex;
+  gap: 0.8rem;
+  margin-top: 0.2rem;
+  font-size: 0.88rem;
+  opacity: 0.9;
+}
+
+.card-price {
+  display: grid;
+  gap: 0.15rem;
+  justify-items: end;
+  align-content: start;
+  text-align: right;
+}
+
+.price-btn {
+  display: grid;
+  gap: 0.05rem;
+  justify-items: end;
+  padding: 0.1rem 0.15rem;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  background: none;
+  cursor: pointer;
+}
+
+.price-btn:hover,
+.price-btn:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  outline: none;
 }
 
 .price {
   color: var(--accent);
   font-weight: 700;
+  white-space: nowrap;
 }
 
-.station-sub {
-  margin-top: 0.35rem;
-  font-size: 0.92rem;
+.price-cta {
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--accent);
+  opacity: 0.85;
 }
 
-.station-meta {
-  display: flex;
-  gap: 0.8rem;
-  margin-top: 0.55rem;
-  font-size: 0.9rem;
-  opacity: 0.9;
+.delta {
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
+
+.delta.down {
+  color: #2f7d4f;
+}
+
+.delta.up {
+  color: var(--accent);
+}
+
+.spark {
+  display: block;
+  margin-top: 0.1rem;
+}
+
 
 .map-panel {
   display: grid;
@@ -338,23 +404,258 @@ select {
   height: clamp(260px, 34vh, 460px);
 }
 
-.map-sheet {
+/* Detailkarte mit Preis-Verlauf (ersetzt das fruehere map-sheet) */
+.detail-card {
+  display: grid;
+  /* minmax(0,1fr): verhindert, dass breite Kinder (Zeitraum-Leiste, Chart)
+     die Spalte aufziehen - sonst laeuft die Karte auf dem Handy aus dem Bild. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.7rem;
   border: 1px solid var(--border);
   border-radius: 0.8rem;
-  padding: 0.7rem;
-  display: grid;
-  gap: 0.25rem;
+  padding: 0.75rem;
   background: #fff;
-  line-height: 1.35;
 }
 
-.price-grid {
-  margin-top: 0.35rem;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.25rem 0.7rem;
-  font-size: 0.93rem;
+.detail-desktop-host {
+  margin-top: 0.75rem;
 }
+
+/* Aufgeklappte Listenkachel auf dem Handy: der Verlauf haengt direkt unter den
+   Kartendaten und nutzt beide Spalten der Kachel (Infos + Preis). */
+.card-detail {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* Inline-Detail: keine zweite Karte in der Karte, sondern ein flacher Block,
+   der per Trennlinie an den Kachelkopf anschliesst. */
+.detail-inline {
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding: 0.7rem 0 0;
+  background: transparent;
+  /* Der Ansichtsumschalter Liste/Karte klebt oben - beim Aufklappen nicht
+     darunter rutschen (siehe scrollIntoView in StationDetail). */
+  scroll-margin-top: 4.5rem;
+}
+
+.detail-top {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.detail-back {
+  justify-self: start;
+  padding: 0.38rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.detail-title {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.detail-title strong {
+  overflow-wrap: anywhere;
+}
+
+.detail-title span {
+  font-size: 0.88rem;
+  color: color-mix(in oklab, var(--text) 78%, #5c6570);
+}
+
+.detail-current {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background: linear-gradient(120deg, #fff6f3 0%, #fffdf9 70%);
+}
+
+.cur-price {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.cur-val {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.1;
+}
+
+.cur-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: color-mix(in oklab, var(--text) 78%, #5c6570);
+}
+
+.delta-big {
+  display: grid;
+  justify-items: end;
+  gap: 0.1rem;
+  font-weight: 700;
+}
+
+.delta-big small {
+  font-weight: 400;
+  font-size: 0.72rem;
+  color: color-mix(in oklab, var(--text) 78%, #5c6570);
+}
+
+.delta-big.down {
+  color: #2f7d4f;
+}
+
+.delta-big.up {
+  color: var(--accent);
+}
+
+.fuel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  padding: 0.34rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  cursor: pointer;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.range-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.9rem;
+}
+
+.range-hint {
+  font-size: 0.74rem;
+  color: color-mix(in oklab, var(--text) 78%, #5c6570);
+}
+
+.range-selector {
+  display: flex;
+  gap: 0.3rem;
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+}
+
+.range-btn {
+  flex: 0 0 auto;
+  padding: 0.36rem 0.62rem;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: var(--panel);
+  cursor: pointer;
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+
+.range-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.chart-wrap {
+  position: relative;
+  margin-top: 0.2rem;
+}
+
+.chart-wrap svg {
+  display: block;
+  touch-action: pan-y;
+}
+
+.chart-tip {
+  position: absolute;
+  z-index: 4;
+  transform: translate(-50%, -128%);
+  padding: 0.24rem 0.45rem;
+  border-radius: 0.45rem;
+  background: #1f2a37;
+  color: #fff;
+  font-size: 0.74rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.chart-tip b {
+  font-size: 0.84rem;
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.stat {
+  display: grid;
+  gap: 0.05rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--panel);
+}
+
+.stat span {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: color-mix(in oklab, var(--text) 78%, #5c6570);
+}
+
+.stat strong {
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.coverage-note {
+  margin: 0;
+  padding: 0.4rem 0.55rem;
+  border: 1px dashed var(--border);
+  border-radius: 0.55rem;
+  background: #f7f2e6;
+  font-size: 0.78rem;
+  color: color-mix(in oklab, var(--text) 78%, #5c6570);
+}
+
+
 
 @media (max-width: 1023px) {
   .mobile-search-toggle {
@@ -499,6 +800,7 @@ select {
     display: grid;
     grid-template-columns: 40% 1fr;
     gap: 0.8rem;
+    align-items: start;
   }
 
   .map-column {
@@ -506,8 +808,9 @@ select {
     display: block;
   }
 
+  /* Karte teilt sich die Spalte jetzt mit der Detailkarte */
   .map-canvas {
-    height: 60vh;
+    height: clamp(220px, 30vh, 340px);
   }
 
   .list-column {
@@ -516,6 +819,16 @@ select {
 
   .mobile-hidden {
     display: block;
+  }
+
+  /* Ab hier stehen Liste, Karte und Detailkarte nebeneinander - die
+     Karten-Knoepfe der Handy-Variante brauchen wir dort nicht. */
+  .detail-actions {
+    display: none;
+  }
+
+  .detail-back {
+    display: none;
   }
 }
 
@@ -597,24 +910,12 @@ select {
     min-height: 96px;
   }
 
-  .station-head {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.3rem;
-  }
-
-  .price {
+  .card-title {
     font-size: 1.02rem;
   }
 
-  .station-sub {
-    line-height: 1.35;
-  }
-
-  .station-meta {
-    justify-content: space-between;
-    gap: 0.45rem;
-    font-size: 0.86rem;
+  .price {
+    font-size: 1.12rem;
   }
 
   .map-canvas {
@@ -622,12 +923,27 @@ select {
     height: 42dvh;
   }
 
-  .map-sheet {
-    font-size: 0.92rem;
-  }
-
   .leaflet-popup-content {
     margin: 0.55rem 0.65rem;
     font-size: 0.92rem;
+  }
+
+  /* Handy: siehe .card-detail / .detail-inline - die Kachel klappt auf, die
+     Liste bleibt stehen (kein Sprung in die Kartensicht mehr). */
+  .detail-inline .detail-back {
+    min-height: 36px;
+  }
+
+  .cur-val {
+    font-size: 1.75rem;
+  }
+
+  .stats-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .range-btn {
+    min-height: 40px;
+    font-size: 0.88rem;
   }
 }
