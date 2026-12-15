@@ -1,41 +1,20 @@
-# Bewusst OHNE apps-net.
+# Produktion auf nuernberg-16gb. Die Datenbank liegt in pg-shared (ARCHITEKTUR 4),
+# nicht mehr in einem eigenen Postgres dieses Stacks.
 #
-# Bis zum 9. August 2026 hingen beide Dienste im geteilten Netz, obwohl diese
-# App gar keine Datenbank hat — es gibt nichts, wofür sie pg-shared bräuchte.
-# Der Preis dafür war hoch: Compose setzt den Servicenamen in jedem Netz als
-# Alias, also hießen im serverweiten apps-net zwei Container schlicht
-# "api" und "web". Damit waren zwei der sieben Allerweltsnamen belegt, die
-# ARCHITEKTUR.md 6.1 ausdrücklich verbietet, und die nächste App mit einem
-# Service "api" hätte sich denselben Namen geteilt — Dockers DNS rotiert dann
-# zwischen beiden, und Anfragen landen reihum in der falschen Anwendung.
+# Nur die Dienste, die pg-shared brauchen, hängen im apps-net. Die Servicenamen dort
+# sind global (ARCHITEKTUR 6.1), deshalb "benzin-api" und nicht "api".
+# web hängt nicht im apps-net: es spricht nur mit der eigenen API.
 #
-# Genau das ist am 8. August passiert, als vier Container "app" hießen.
-#
-# Ohne die Angabe legt Compose ein eigenes Netz je Stack an. "api", "web",
-# "db" und "history-job" sind dort lokale Namen und kollidieren mit niemandem.
-# Von außen ändert sich nichts: erreichbar sind die Dienste über die
-# veröffentlichten Ports auf 127.0.0.1, an die der nginx des Hosts proxyt.
+# Lokale Entwicklung mit eigener Postgres: docker-compose.dev.yml (make docker-start).
 services:
-  db:
-    image: postgres:16-alpine
-    env_file: .env
-    volumes:
-      - dbdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-app} -d ${POSTGRES_DB:-benzin}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-
-  api:
+  benzin-api:
     build:
       context: .
       dockerfile: backend/Dockerfile
     env_file: .env
-    depends_on:
-      db:
-        condition: service_healthy
+    networks:
+      - default
+      - apps-net
     restart: unless-stopped
     ports:
       - "127.0.0.1:${API_PORT}:3000"
@@ -43,15 +22,15 @@ services:
   # Sammelt alle 30 Minuten die Preise der beobachteten Tankstellen.
   # Eigener Dienst statt setInterval in der API: eigener Neustart, eigene Logs,
   # und der Advisory-Lock in Postgres verhindert Doppellaeufe.
-  history-job:
+  benzin-history:
     build:
       context: .
       dockerfile: backend/Dockerfile
     command: ["node", "src/jobs/collect-prices.js"]
     env_file: .env
-    depends_on:
-      db:
-        condition: service_healthy
+    networks:
+      - default
+      - apps-net
     restart: unless-stopped
 
   web:
@@ -59,12 +38,12 @@ services:
       context: .
       dockerfile: frontend/Dockerfile
     depends_on:
-      - api
+      - benzin-api
     env_file: .env
     restart: unless-stopped
     ports:
       - "127.0.0.1:${WEB_PORT}:80"
 
-volumes:
-  dbdata:
-
+networks:
+  apps-net:
+    external: true

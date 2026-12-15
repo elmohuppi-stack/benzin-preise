@@ -72,13 +72,13 @@ demo-data-clean:
 	npm run demo:reset -w backend
 
 docker-start: env-docker
-	docker compose up --build
+	docker compose -f docker-compose.dev.yml up --build
 
 docker-stop:
-	docker compose down
+	docker compose -f docker-compose.dev.yml down
 
 docker-logs:
-	docker compose logs -f
+	docker compose -f docker-compose.dev.yml logs -f
 
 build:
 	npm run build
