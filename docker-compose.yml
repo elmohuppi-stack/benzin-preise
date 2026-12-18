@@ -2,12 +2,13 @@
 # nicht mehr in einem eigenen Postgres dieses Stacks.
 #
 # Nur die Dienste, die pg-shared brauchen, hängen im apps-net. Die Servicenamen dort
-# sind global (ARCHITEKTUR 6.1), deshalb "benzin-api" und nicht "api".
-# web hängt nicht im apps-net: es spricht nur mit der eigenen API.
+# sind global (ARCHITEKTUR 6.1), deshalb tragen alle Dienste den Slug als Präfix
+# ("benzin-preise-api" statt "api"). web hängt nicht im apps-net: es spricht nur mit
+# der eigenen API.
 #
 # Lokale Entwicklung mit eigener Postgres: docker-compose.dev.yml (make docker-start).
 services:
-  benzin-api:
+  benzin-preise-api:
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -18,11 +19,12 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${API_PORT}:3000"
+    mem_limit: 512m
 
   # Sammelt alle 30 Minuten die Preise der beobachteten Tankstellen.
   # Eigener Dienst statt setInterval in der API: eigener Neustart, eigene Logs,
   # und der Advisory-Lock in Postgres verhindert Doppellaeufe.
-  benzin-history:
+  benzin-preise-history:
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -32,17 +34,19 @@ services:
       - default
       - apps-net
     restart: unless-stopped
+    mem_limit: 256m
 
-  web:
+  benzin-preise-web:
     build:
       context: .
       dockerfile: frontend/Dockerfile
     depends_on:
-      - benzin-api
+      - benzin-preise-api
     env_file: .env
     restart: unless-stopped
     ports:
       - "127.0.0.1:${WEB_PORT}:80"
+    mem_limit: 128m
 
 networks:
   apps-net:
